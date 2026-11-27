@@ -75,7 +75,6 @@ body.photo .ui{opacity:0;pointer-events:none}
 <body>
 <div id="stage">
   <div id="grade"></div>
-  <div id="labels" class="ui"></div>
   <div class="hud ui" id="hudL"><small>当前身份</small><span id="hat">GTM</span></div>
   <div class="hud ui" id="hudR"><div id="clock">08:30</div><div id="where">悉尼 CBD · 2026.09 –</div><div id="li"><b>in</b><span id="liN">0</span></div></div>
   <div id="cap" class="ui"><small>第六章 · 出海</small><div id="capT">推门出去。</div></div>
@@ -87,7 +86,6 @@ body.photo .ui{opacity:0;pointer-events:none}
   </div>
   <div id="attr"></div>
   <div id="title"><div class="big">SYDNEY</div><div class="sub">悉尼 · 出海</div></div>
-  <div id="card" role="dialog"><button id="cardX" aria-label="关闭">×</button><h3 id="cardH"></h3><p id="cardP"></p></div>
   <div id="load"><div class="big">MY LIFE AS AN OPEN WORLD</div><p id="loadP">正在加载悉尼…</p></div>
 </div>
 <script type="module">
@@ -115,7 +113,7 @@ const B=[
  {h:10,at:'york',hat:'BD',t:'Coffee chat。',li:200,r:200,a:150,az:-1.4},
  {h:13,at:'mp',hat:'BD',t:'会议，见人。',li:500,r:260,a:220,az:-0.6},
  {h:16.5,at:'bridge',hat:'Sales',t:'再推一扇门。',li:600,r:240,a:190,az:0.4},
- {h:18.4,at:'cq',hat:'GTM Lead',t:'准备上线。',li:600,r:420,a:260,az:1.2,look:'hb'}];
+ {h:18.4,at:'cq',hat:'GTM Lead',t:'准备上线。',li:600,r:380,a:170,look:'hb'}];
 
 /* renderer */
 const stage=$('stage');
@@ -124,7 +122,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x00
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(45,1,1,40000);
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=120;controls.maxDistance=2500;controls.maxPolarAngle=1.28;controls.autoRotate=true;controls.autoRotateSpeed=.35;controls.enablePan=false;
+controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=120;controls.maxDistance=2500;controls.maxPolarAngle=1.28;controls.autoRotate=false;controls.minDistance=180;controls.enablePan=false;
 
 /* tiles */
 const tiles=new TilesRenderer();
@@ -142,14 +140,11 @@ setTimeout(()=>{if(!loaded){$('loadP').textContent='还在加载……网速慢�
 tiles.addEventListener('load-error',e=>{console.warn('tile error',e);$('loadP').textContent='实景数据加载失败，请刷新重试。'});
 
 /* labels */
-const lblEls={};for(const [k,p] of Object.entries(PLACES)){const b=document.createElement('button');b.className='lbl';b.textContent=p.n;b.onclick=()=>card(p.c);$('labels').appendChild(b);lblEls[k]=b}
-const LH={hb:150,oh:80};
-function card(c){$('cardH').textContent=c[0];$('cardP').textContent=c[1];$('card').classList.add('on')}
-$('cardX').onclick=()=>$('card').classList.remove('on');
 
 /* camera flights */
 const fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),toPos=new THREE.Vector3(),toTgt=new THREE.Vector3();let fly=1;
-function shot(b){const p=PLACES[b.at].p,lk=b.look?PLACES[b.look].p:p;toTgt.set((p[0]+lk[0])/2,20,(p[1]+lk[1])/2);toPos.set(p[0]+Math.cos(b.az)*b.r,b.a,p[1]+Math.sin(b.az)*b.r);fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0}
+function shot(b,instant){const p=PLACES[b.at].p;if(b.look){const q=PLACES[b.look].p,dx=p[0]-q[0],dz=p[1]-q[1],L=Math.hypot(dx,dz);toTgt.set(p[0]-dx*.55,30,p[1]-dz*.55);toPos.set(p[0]+dx/L*b.r,b.a,p[1]+dz/L*b.r)}else{toTgt.set(p[0],20,p[1]);toPos.set(p[0]+Math.cos(b.az)*b.r,b.a,p[1]+Math.sin(b.az)*b.r)}
+ if(instant){camera.position.copy(toPos);controls.target.copy(toTgt);fly=1;return}fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0}
 
 /* state */
 const tl=$('tl');tl.max=B.length-1;let cur=-1,hatNow='',liVal=0,liT=0,liTarget=0;
@@ -158,8 +153,7 @@ function setLi(t){if(t===liTarget)return;liTarget=t;clearInterval(liT);const el=
 function grade(h){const dusk=Math.max(0,Math.min(1,(h-16.5)/2)),morn=Math.max(0,Math.min(1,(9.5-h)/1.5));$('grade').style.opacity=Math.max(dusk,morn*.6);
  renderer.domElement.style.filter=`saturate(${1.05+dusk*.15}) brightness(${1-dusk*.12}) sepia(${dusk*.18+morn*.08})`;
  const hh=Math.floor(h)%24,mm=Math.floor((h%1)*12)*5;$('clock').textContent=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`}
-function enter(i){cur=i;const b=B[i];shot(b);$('capT').textContent=b.t;$('card').classList.remove('on');
- Object.entries(lblEls).forEach(([k,e])=>e.classList.toggle('cur',k===b.at));
+function enter(i){const first=cur<0;cur=i;const b=B[i];shot(b,first);$('capT').textContent=b.t;
  if(b.hat!==hatNow){hatNow=b.hat;$('hat').textContent=b.hat}
  let li=0;for(let j=0;j<=i;j++)if(B[j].li)li=B[j].li;setLi(li)}
 function setV(v){v=Math.max(0,Math.min(B.length-1,v));tl.value=v;const a=Math.floor(v),f=v-a,nb=Math.min(a+1,B.length-1),i=Math.round(v);if(i!==cur)enter(i);grade(B[a].h+(B[nb].h-B[a].h)*f)}
@@ -174,17 +168,14 @@ let lastAttr='';function attr(){const a=tiles.getAttributions();const s=a.map(x=
 /* resize + loop */
 function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();tiles.setResolutionFromRenderer(camera,renderer)}
 addEventListener('resize',size);size();
-camera.position.set(-1800,1600,1800);controls.target.set(0,0,0);
 setV(0);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)controls.autoRotate=false;
 const v3=new THREE.Vector3(),clk=new THREE.Clock();let fr=0;
 controls.addEventListener('start',()=>{fly=1});
 function tick(){const dt=Math.min(clk.getDelta(),.05);
- if(fly<1){fly=Math.min(1,fly+dt/(reduce?.01:(cur===0&&fr<400?6:3.2)));const k=fly<.5?4*fly**3:1-(-2*fly+2)**3/2;camera.position.lerpVectors(fromPos,toPos,k);controls.target.lerpVectors(fromTgt,toTgt,k)}
+ if(fly<1){fly=Math.min(1,fly+dt/(reduce?.01:3.2));const k=fly<.5?4*fly**3:1-(-2*fly+2)**3/2;camera.position.lerpVectors(fromPos,toPos,k);controls.target.lerpVectors(fromTgt,toTgt,k)}
  controls.update(dt);camera.updateMatrixWorld();tiles.update();renderer.render(scene,camera);
  if(fr++%10===0)attr();
- const W=stage.clientWidth,H=stage.clientHeight,hide=document.body.classList.contains('photo');
- for(const [k,p] of Object.entries(PLACES)){v3.set(p.p[0],LH[k]||50,p.p[1]).project(camera);const x=(v3.x*.5+.5)*W,y=(-v3.y*.5+.5)*H,e=lblEls[k];e.style.display=!hide&&v3.z<1&&x>0&&x<W&&y>40&&y<H-120?'block':'none';e.style.left=x+'px';e.style.top=y+'px'}
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 </script>
