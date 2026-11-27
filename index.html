@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alicia · My Life as an Open World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 开放世界开场，无人机视角掠过真实的悉尼
+   IDEA: Google 实景 3D 瓦片里的悉尼 CBD，就是她一天的地图
+   PICTURE: 照片级城市铺满画面，HUD 极简，可一键隐藏做"照片模式"
+   COLOUR and TYPE: 城市自己的颜色；珊瑚红只给"我"；Anton 时钟和大字，Noto Sans SC 字幕
+   LAYOUT: 全宽画面，底部时间轴；署名常驻右下 */
+:root{color-scheme:dark;--ink:#f3efe6;--mute:#a9a49b;--hot:#ff5b4f;--gold:#ffc85a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0c0e13;color:var(--ink);font:16px/1.5 "Noto Sans SC",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#stage{position:fixed;inset:0;background:linear-gradient(#7fa7cf,#c9dbe9 55%,#e9e2d4);touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;transition:filter 2s}
+#grade{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2s;background:linear-gradient(180deg,#ff9a5a33,#ffb46a14 50%,#2a1a3a22);mix-blend-mode:soft-light}
+.ui{transition:opacity .4s}
+body.photo .ui{opacity:0;pointer-events:none}
+.hud{position:absolute;z-index:5;pointer-events:none;text-shadow:0 2px 8px #000a}
+#hudL{left:24px;top:20px}
+#hudL small{display:block;font-size:13px;opacity:.9}
+#hat{display:inline-block;background:#000a;border:2px solid var(--hot);font-weight:900;padding:2px 12px;border-radius:8px;font-size:clamp(14px,1.6vw,19px);text-shadow:none}
+#hudR{right:24px;top:18px;text-align:right}
+#clock{font:400 clamp(30px,4.4vw,56px)/1 Anton,sans-serif}
+#where{font-weight:700;font-size:15px}
+#li{margin-top:8px;display:none;align-items:center;gap:8px;justify-content:flex-end}
+#li.on{display:flex}
+#li b{background:#0a66c2;border-radius:4px;padding:0 6px;font:700 15px/1.5 system-ui;text-shadow:none}
+#liN{font:400 clamp(22px,2.6vw,32px)/1 Anton,sans-serif;min-width:3.2em;display:inline-block}
+#li.stuck #liN{animation:shake .12s 6}#li.burst #liN{color:var(--gold)}
+@keyframes shake{50%{transform:translateX(3px)}}
+.lbl{position:absolute;z-index:3;transform:translate(-50%,-100%);white-space:nowrap;border:0;background:#0b1220d9;color:#fff;font-weight:700;font-size:13px;padding:5px 11px;border-radius:6px;border-bottom:3px solid var(--gold)}
+.lbl.cur{border-bottom-color:var(--hot);background:#000c}
+#cap{position:absolute;z-index:5;left:24px;bottom:96px;max-width:min(60%,620px);background:#000b;border-left:4px solid var(--hot);padding:10px 14px;border-radius:6px}
+#cap small{display:block;color:var(--gold);font-weight:700;font-size:13px}
+#capT{font-size:clamp(15px,1.7vw,20px);font-weight:700}
+#bar{position:absolute;z-index:6;left:24px;right:24px;bottom:22px;display:flex;gap:10px;align-items:center}
+#bar>button{width:44px;height:44px;border-radius:50%;border:1px solid #fff5;background:#000a;flex:none}
+#photo{width:auto!important;border-radius:999px!important;padding:0 16px;font-weight:700}
+#tl{flex:1;height:44px;-webkit-appearance:none;appearance:none;background:none;margin:0}
+#tl::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#f5c28a,#9cc6f0,#9cc6f0,#f59a6b)}
+#tl::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#f5c28a,#9cc6f0,#9cc6f0,#f59a6b)}
+#tl::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--hot);border:3px solid #fff}
+#tl::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid #fff}
+#attr{position:absolute;z-index:7;right:12px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000;display:flex;gap:8px;align-items:center;pointer-events:none}
+#attr img{height:16px}
+#title{position:absolute;inset:0;z-index:6;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity 1s}
+#title.on{opacity:1}
+#title .big{font:400 clamp(56px,11vw,150px)/1 Anton,sans-serif;text-shadow:0 6px 30px #000a}
+#title .sub{font-weight:900;font-size:clamp(16px,2.4vw,28px);color:var(--gold);text-shadow:0 2px 10px #000}
+#load{position:absolute;inset:0;z-index:9;display:grid;place-content:center;gap:10px;text-align:center;background:#0c0e13;transition:opacity 1.2s}
+#load.off{opacity:0;pointer-events:none}
+#load .big{font:400 clamp(44px,8vw,96px)/1 Anton,sans-serif}
+#load p{margin:0;color:var(--mute)}
+#card{position:absolute;z-index:8;right:24px;top:120px;width:min(320px,80vw);background:#fffdf7;color:#1b1b1b;border-radius:12px;padding:14px 16px 16px;box-shadow:0 14px 40px #000a;display:none}
+#card.on{display:block}
+#card h3{margin:0 30px 4px 0;font-size:18px}
+#card p{margin:0;font-size:15px}
+#card button{position:absolute;right:6px;top:6px;width:36px;height:36px;border:0;background:none;color:#333;font-size:22px}
+@media(max-width:600px){#hudL{left:12px;top:12px}#hudR{right:12px}#cap{left:12px;right:12px;max-width:none;bottom:84px}#bar{left:12px;right:12px}.lbl{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+ "3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.js",
+ "3d-tiles-renderer/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.plugins.js"}}</script>
+</head>
+<body>
+<div id="stage">
+  <div id="grade"></div>
+  <div id="labels" class="ui"></div>
+  <div class="hud ui" id="hudL"><small>当前身份</small><span id="hat">GTM</span></div>
+  <div class="hud ui" id="hudR"><div id="clock">08:30</div><div id="where">悉尼 CBD · 2026.09 –</div><div id="li"><b>in</b><span id="liN">0</span></div></div>
+  <div id="cap" class="ui"><small>第六章 · 出海</small><div id="capT">推门出去。</div></div>
+  <div id="bar" class="ui">
+    <button id="prev" aria-label="上一站">◀</button>
+    <input id="tl" type="range" min="0" max="4" step="0.01" value="0" aria-label="时间轴">
+    <button id="next" aria-label="下一站">▶</button>
+    <button id="photo">照片模式</button>
+  </div>
+  <div id="attr"></div>
+  <div id="title"><div class="big">SYDNEY</div><div class="sub">悉尼 · 出海</div></div>
+  <div id="card" role="dialog"><button id="cardX" aria-label="关闭">×</button><h3 id="cardH"></h3><p id="cardP"></p></div>
+  <div id="load"><div class="big">MY LIFE AS AN OPEN WORLD</div><p id="loadP">正在加载悉尼…</p></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { TilesRenderer } from '3d-tiles-renderer';
+import { GoogleCloudAuthPlugin, GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin, UpdateOnChangePlugin } from '3d-tiles-renderer/plugins';
+
+const KEY='AIzaSyB0VROZmG3_xoRcZkJ0_XSb_PGpoM4TnhE';
+const $=id=>document.getElementById(id);
+const LAT0=-33.86475,LON0=151.2065,DEG=Math.PI/180;
+/* ReorientationPlugin: +X faces west, +Z faces north */
+const LL=(lat,lon)=>[-(lon-LON0)*111320*Math.cos(LAT0*DEG),(lat-LAT0)*110940];
+const PLACES={
+ wyn:{n:'Wynyard',p:LL(-33.8659,151.2059),c:['Wynyard','早上从这里出门。']},
+ york:{n:'York St',p:LL(-33.8672,151.2052),c:['Coffee chat','York St 上的咖啡馆，一杯一杯地聊。']},
+ mp:{n:'Martin Place',p:LL(-33.8677,151.2093),c:['会议 · 见人','Martin Place 一带的写字楼。']},
+ bridge:{n:'Bridge St',p:LL(-33.8635,151.2095),c:['陌拜','推门，敲门。']},
+ cq:{n:'Circular Quay',p:LL(-33.8613,151.2107),c:['Circular Quay','港口边，准备上线。']},
+ hb:{n:'Harbour Bridge',p:LL(-33.8523,151.2108),c:['Harbour Bridge','悉尼的地标。']},
+ oh:{n:'Opera House',p:LL(-33.8568,151.2153),c:['Opera House','悉尼的地标。']}};
+const B=[
+ {h:8.5,at:'wyn',hat:'GTM',t:'推门出去。',r:260,a:200,az:-2.2},
+ {h:10,at:'york',hat:'BD',t:'Coffee chat。',li:200,r:200,a:150,az:-1.4},
+ {h:13,at:'mp',hat:'BD',t:'会议，见人。',li:500,r:260,a:220,az:-0.6},
+ {h:16.5,at:'bridge',hat:'Sales',t:'再推一扇门。',li:600,r:240,a:190,az:0.4},
+ {h:18.4,at:'cq',hat:'GTM Lead',t:'准备上线。',li:600,r:420,a:260,az:1.2,look:'hb'}];
+
+/* renderer */
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,logarithmicDepthBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,1,40000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=120;controls.maxDistance=2500;controls.maxPolarAngle=1.28;controls.autoRotate=true;controls.autoRotateSpeed=.35;controls.enablePan=false;
+
+/* tiles */
+const tiles=new TilesRenderer();
+tiles.registerPlugin(new GoogleCloudAuthPlugin({apiToken:KEY,autoRefreshToken:true}));
+const draco=new DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+tiles.registerPlugin(new GLTFExtensionsPlugin({dracoLoader:draco}));
+tiles.registerPlugin(new TilesFadePlugin());
+tiles.registerPlugin(new UpdateOnChangePlugin());
+tiles.registerPlugin(new ReorientationPlugin({lat:LAT0*DEG,lon:LON0*DEG,height:35,recenter:true}));
+tiles.setCamera(camera);scene.add(tiles.group);
+let loaded=false;
+tiles.addEventListener('load-tile-set',()=>{});
+tiles.addEventListener('tiles-load-end',()=>{if(!loaded){loaded=true;$('load').classList.add('off');const T=$('title');T.classList.add('on');setTimeout(()=>T.classList.remove('on'),2800)}});
+setTimeout(()=>{if(!loaded){$('loadP').textContent='还在加载……网速慢的话会久一点。'}},8000);
+tiles.addEventListener('load-error',e=>{console.warn('tile error',e);$('loadP').textContent='实景数据加载失败，请刷新重试。'});
+
+/* labels */
+const lblEls={};for(const [k,p] of Object.entries(PLACES)){const b=document.createElement('button');b.className='lbl';b.textContent=p.n;b.onclick=()=>card(p.c);$('labels').appendChild(b);lblEls[k]=b}
+const LH={hb:150,oh:80};
+function card(c){$('cardH').textContent=c[0];$('cardP').textContent=c[1];$('card').classList.add('on')}
+$('cardX').onclick=()=>$('card').classList.remove('on');
+
+/* camera flights */
+const fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),toPos=new THREE.Vector3(),toTgt=new THREE.Vector3();let fly=1;
+function shot(b){const p=PLACES[b.at].p,lk=b.look?PLACES[b.look].p:p;toTgt.set((p[0]+lk[0])/2,20,(p[1]+lk[1])/2);toPos.set(p[0]+Math.cos(b.az)*b.r,b.a,p[1]+Math.sin(b.az)*b.r);fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0}
+
+/* state */
+const tl=$('tl');tl.max=B.length-1;let cur=-1,hatNow='',liVal=0,liT=0,liTarget=0;
+function setLi(t){if(t===liTarget)return;liTarget=t;clearInterval(liT);const el=$('li');el.classList.toggle('on',t>0);el.classList.remove('stuck','burst');if(!t)return;if(t===600&&liVal>=500)el.classList.add('burst');
+ liT=setInterval(()=>{liVal+=Math.max(1,Math.ceil((t-liVal)/8));if(liVal>=t){liVal=t;clearInterval(liT);$('liN').textContent=t+'+';if(t===500)el.classList.add('stuck')}else $('liN').textContent=liVal},40)}
+function grade(h){const dusk=Math.max(0,Math.min(1,(h-16.5)/2)),morn=Math.max(0,Math.min(1,(9.5-h)/1.5));$('grade').style.opacity=Math.max(dusk,morn*.6);
+ renderer.domElement.style.filter=`saturate(${1.05+dusk*.15}) brightness(${1-dusk*.12}) sepia(${dusk*.18+morn*.08})`;
+ const hh=Math.floor(h)%24,mm=Math.floor((h%1)*12)*5;$('clock').textContent=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`}
+function enter(i){cur=i;const b=B[i];shot(b);$('capT').textContent=b.t;$('card').classList.remove('on');
+ Object.entries(lblEls).forEach(([k,e])=>e.classList.toggle('cur',k===b.at));
+ if(b.hat!==hatNow){hatNow=b.hat;$('hat').textContent=b.hat}
+ let li=0;for(let j=0;j<=i;j++)if(B[j].li)li=B[j].li;setLi(li)}
+function setV(v){v=Math.max(0,Math.min(B.length-1,v));tl.value=v;const a=Math.floor(v),f=v-a,nb=Math.min(a+1,B.length-1),i=Math.round(v);if(i!==cur)enter(i);grade(B[a].h+(B[nb].h-B[a].h)*f)}
+tl.addEventListener('input',()=>setV(+tl.value));$('prev').onclick=()=>setV(Math.round(+tl.value)-1);$('next').onclick=()=>setV(Math.round(+tl.value)+1);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();setV(Math.round(+tl.value)+(e.key==='ArrowRight'?1:-1))}if(e.key==='h'||e.key==='H')togglePhoto()});
+function togglePhoto(){document.body.classList.toggle('photo');$('photo').textContent=document.body.classList.contains('photo')?'显示界面':'照片模式'}
+$('photo').onclick=togglePhoto;stage.addEventListener('dblclick',()=>{if(document.body.classList.contains('photo'))togglePhoto()});
+
+/* attribution */
+let lastAttr='';function attr(){const a=tiles.getAttributions();const s=a.map(x=>x.type==='image'?`<img src="${x.value}" alt="Google">`:x.type==='string'?`<span>${String(x.value).replace(/</g,'&lt;')}</span>`:'').join('');if(s!==lastAttr){lastAttr=s;$('attr').innerHTML=s}}
+
+/* resize + loop */
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();tiles.setResolutionFromRenderer(camera,renderer)}
+addEventListener('resize',size);size();
+camera.position.set(-1800,1600,1800);controls.target.set(0,0,0);
+setV(0);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)controls.autoRotate=false;
+const v3=new THREE.Vector3(),clk=new THREE.Clock();let fr=0;
+controls.addEventListener('start',()=>{fly=1});
+function tick(){const dt=Math.min(clk.getDelta(),.05);
+ if(fly<1){fly=Math.min(1,fly+dt/(reduce?.01:(cur===0&&fr<400?6:3.2)));const k=fly<.5?4*fly**3:1-(-2*fly+2)**3/2;camera.position.lerpVectors(fromPos,toPos,k);controls.target.lerpVectors(fromTgt,toTgt,k)}
+ controls.update(dt);camera.updateMatrixWorld();tiles.update();renderer.render(scene,camera);
+ if(fr++%10===0)attr();
+ const W=stage.clientWidth,H=stage.clientHeight,hide=document.body.classList.contains('photo');
+ for(const [k,p] of Object.entries(PLACES)){v3.set(p.p[0],LH[k]||50,p.p[1]).project(camera);const x=(v3.x*.5+.5)*W,y=(-v3.y*.5+.5)*H,e=lblEls[k];e.style.display=!hide&&v3.z<1&&x>0&&x<W&&y>40&&y<H-120?'block':'none';e.style.left=x+'px';e.style.top=y+'px'}
+ requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
