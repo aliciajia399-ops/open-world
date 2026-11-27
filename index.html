@@ -50,6 +50,11 @@ body.photo .ui{opacity:0;pointer-events:none}
 #tl::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid #fff}
 #attr{position:absolute;z-index:7;right:12px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000;display:flex;gap:8px;align-items:center;pointer-events:none}
 #attr img{height:16px}
+#hint{position:absolute;z-index:6;left:50%;top:22px;transform:translateX(-50%);background:#000b;padding:8px 16px;border-radius:999px;font-weight:700;font-size:15px;pointer-events:none;white-space:nowrap}
+#mapBtn{position:absolute;z-index:6;left:50%;top:18px;transform:translateX(-50%);background:#000b;border:2px solid #fff8;border-radius:999px;padding:8px 18px;font-weight:700;min-height:44px}
+#drop{position:absolute;inset:0;z-index:6;display:grid;place-content:center;pointer-events:none;opacity:0;transition:opacity .3s;font:400 clamp(40px,7vw,90px)/1 Anton,sans-serif;letter-spacing:4px;text-shadow:0 4px 24px #000a}
+#drop.on{opacity:1}
+body.map #cap,body.map #hudL,body.map #mapBtn{display:none}body:not(.map) #hint{display:none}
 #title{position:absolute;inset:0;z-index:6;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity 1s}
 #title.on{opacity:1}
 #title .big{font:400 clamp(56px,11vw,150px)/1 Anton,sans-serif;text-shadow:0 6px 30px #000a}
@@ -72,7 +77,7 @@ body.photo .ui{opacity:0;pointer-events:none}
  "3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.js",
  "3d-tiles-renderer/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.plugins.js"}}</script>
 </head>
-<body>
+<body class="map">
 <div id="stage">
   <div id="grade"></div>
   <div class="hud ui" id="hudL"><small>当前身份</small><span id="hat">GTM</span></div>
@@ -85,6 +90,9 @@ body.photo .ui{opacity:0;pointer-events:none}
     <button id="photo">照片模式</button>
   </div>
   <div id="attr"></div>
+  <div id="hint" class="ui">点击地图上任意位置，降落</div>
+  <button id="mapBtn" class="ui">回到地图</button>
+  <div id="drop">LANDING</div>
   <div id="title"><div class="big">SYDNEY</div><div class="sub">悉尼 · 出海</div></div>
   <div id="load"><div class="big">MY LIFE AS AN OPEN WORLD</div><p id="loadP">正在加载悉尼…</p></div>
 </div>
@@ -122,7 +130,11 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x00
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(45,1,1,40000);
 const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=120;controls.maxDistance=2500;controls.maxPolarAngle=1.28;controls.autoRotate=false;controls.minDistance=180;controls.enablePan=false;
+controls.enableDamping=true;controls.dampingFactor=.08;controls.autoRotate=false;controls.screenSpacePanning=true;
+let mode='';
+function setMode(m){mode=m;document.body.classList.toggle('map',m==='map');
+ if(m==='map'){controls.enableRotate=false;controls.enablePan=true;controls.minDistance=500;controls.maxDistance=9000;controls.minPolarAngle=0;controls.maxPolarAngle=0.001;controls.mouseButtons.LEFT=THREE.MOUSE.PAN;controls.touches.ONE=THREE.TOUCH.PAN}
+ else{controls.enableRotate=true;controls.enablePan=false;controls.minDistance=150;controls.maxDistance=2500;controls.minPolarAngle=0;controls.maxPolarAngle=1.35;controls.mouseButtons.LEFT=THREE.MOUSE.ROTATE;controls.touches.ONE=THREE.TOUCH.ROTATE}}
 
 /* tiles */
 const tiles=new TilesRenderer();
@@ -143,7 +155,7 @@ tiles.addEventListener('load-error',e=>{console.warn('tile error',e);$('loadP').
 
 /* camera flights */
 const fromPos=new THREE.Vector3(),fromTgt=new THREE.Vector3(),toPos=new THREE.Vector3(),toTgt=new THREE.Vector3();let fly=1;
-function shot(b,instant){const p=PLACES[b.at].p;if(b.look){const q=PLACES[b.look].p,dx=p[0]-q[0],dz=p[1]-q[1],L=Math.hypot(dx,dz);toTgt.set(p[0]-dx*.55,30,p[1]-dz*.55);toPos.set(p[0]+dx/L*b.r,b.a,p[1]+dz/L*b.r)}else{toTgt.set(p[0],20,p[1]);toPos.set(p[0]+Math.cos(b.az)*b.r,b.a,p[1]+Math.sin(b.az)*b.r)}
+function shot(b,instant){flyDur=3.2;const p=PLACES[b.at].p;if(b.look){const q=PLACES[b.look].p,dx=p[0]-q[0],dz=p[1]-q[1],L=Math.hypot(dx,dz);toTgt.set(p[0]-dx*.55,30,p[1]-dz*.55);toPos.set(p[0]+dx/L*b.r,b.a,p[1]+dz/L*b.r)}else{toTgt.set(p[0],20,p[1]);toPos.set(p[0]+Math.cos(b.az)*b.r,b.a,p[1]+Math.sin(b.az)*b.r)}
  if(instant){camera.position.copy(toPos);controls.target.copy(toTgt);fly=1;return}fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0}
 
 /* state */
@@ -153,10 +165,10 @@ function setLi(t){if(t===liTarget)return;liTarget=t;clearInterval(liT);const el=
 function grade(h){const dusk=Math.max(0,Math.min(1,(h-16.5)/2)),morn=Math.max(0,Math.min(1,(9.5-h)/1.5));$('grade').style.opacity=Math.max(dusk,morn*.6);
  renderer.domElement.style.filter=`saturate(${1.05+dusk*.15}) brightness(${1-dusk*.12}) sepia(${dusk*.18+morn*.08})`;
  const hh=Math.floor(h)%24,mm=Math.floor((h%1)*12)*5;$('clock').textContent=`${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`}
-function enter(i){const first=cur<0;cur=i;const b=B[i];shot(b,first);$('capT').textContent=b.t;
+function enter(i,quiet){cur=i;const b=B[i];if(!quiet){if(mode==='map')setMode('3d');shot(b,false)}$('capT').textContent=b.t;
  if(b.hat!==hatNow){hatNow=b.hat;$('hat').textContent=b.hat}
  let li=0;for(let j=0;j<=i;j++)if(B[j].li)li=B[j].li;setLi(li)}
-function setV(v){v=Math.max(0,Math.min(B.length-1,v));tl.value=v;const a=Math.floor(v),f=v-a,nb=Math.min(a+1,B.length-1),i=Math.round(v);if(i!==cur)enter(i);grade(B[a].h+(B[nb].h-B[a].h)*f)}
+function setV(v,quiet){v=Math.max(0,Math.min(B.length-1,v));tl.value=v;const a=Math.floor(v),f=v-a,nb=Math.min(a+1,B.length-1),i=Math.round(v);if(i!==cur||(!quiet&&mode==='map'))enter(i,quiet);grade(B[a].h+(B[nb].h-B[a].h)*f)}
 tl.addEventListener('input',()=>setV(+tl.value));$('prev').onclick=()=>setV(Math.round(+tl.value)-1);$('next').onclick=()=>setV(Math.round(+tl.value)+1);
 document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();setV(Math.round(+tl.value)+(e.key==='ArrowRight'?1:-1))}if(e.key==='h'||e.key==='H')togglePhoto()});
 function togglePhoto(){document.body.classList.toggle('photo');$('photo').textContent=document.body.classList.contains('photo')?'显示界面':'照片模式'}
@@ -168,12 +180,18 @@ let lastAttr='';function attr(){const a=tiles.getAttributions();const s=a.map(x=
 /* resize + loop */
 function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();tiles.setResolutionFromRenderer(camera,renderer)}
 addEventListener('resize',size);size();
-setV(0);
+setMode('map');camera.position.set(0,3600,-0.01);controls.target.set(0,0,0);setV(0,true);
+/* click to land */
+const ray=new THREE.Raycaster();ray.firstHitOnly=true;const mp=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(mode!=='map'||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=renderer.domElement.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,camera);const hit=ray.intersectObject(tiles.group,true)[0];if(hit)land(hit.point)});
+function land(p){setMode('3d');toTgt.copy(p);const tilt=1.0,d=340;toPos.set(p.x,p.y+Math.cos(tilt)*d,p.z-Math.sin(tilt)*d);fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0;flyDur=2.8;const D=$('drop');D.classList.add('on');setTimeout(()=>D.classList.remove('on'),1600)}
+$('mapBtn').onclick=()=>{toTgt.copy(controls.target).setY(0);toPos.set(toTgt.x,3600,toTgt.z-.01);fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0;flyDur=2.2;toMap=true};let toMap=false,flyDur=3.2;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)controls.autoRotate=false;
 const v3=new THREE.Vector3(),clk=new THREE.Clock();let fr=0;
-controls.addEventListener('start',()=>{fly=1});
+controls.addEventListener('start',()=>{if(fly<1){fly=1;if(toMap){toMap=false;setMode('map')}}});
 function tick(){const dt=Math.min(clk.getDelta(),.05);
- if(fly<1){fly=Math.min(1,fly+dt/(reduce?.01:3.2));const k=fly<.5?4*fly**3:1-(-2*fly+2)**3/2;camera.position.lerpVectors(fromPos,toPos,k);controls.target.lerpVectors(fromTgt,toTgt,k)}
+ if(fly<1){fly=Math.min(1,fly+dt/(reduce?.01:flyDur));const k=fly<.5?4*fly**3:1-(-2*fly+2)**3/2;camera.position.lerpVectors(fromPos,toPos,k);controls.target.lerpVectors(fromTgt,toTgt,k);if(fly>=1){flyDur=3.2;if(toMap){toMap=false;setMode('map')}}}
  controls.update(dt);camera.updateMatrixWorld();tiles.update();renderer.render(scene,camera);
  if(fr++%10===0)attr();
  requestAnimationFrame(tick)}
