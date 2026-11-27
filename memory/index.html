@@ -144,7 +144,7 @@ const clk=new THREE.Clock();let fr=0;const SPEED=55;
 function tick(){const dt=Math.min(clk.getDelta(),.05);
  if(playing){if(dwell>0)dwell-=dt;else{const L=curve.getLength(),nu=u+dt*SPEED/L;const si=stops.findIndex((s,i)=>i!==lastStop&&s.u>u&&s.u<=nu);if(si>=0){lastStop=si;setU(stops[si].u);dwell=2.4}else setU(nu);if(u>=1){playing=false;$('go').textContent='▶ 重新发车'}}}
  const p=curve.getPointAt(u),L=curve.getLength(),pa=curve.getPointAt(Math.min(1,u+AHEAD/L)),tg=pa.clone().sub(p).setY(0).normalize();
- if(fr%8===0){const g=sampleGround(p.x,p.z);if(g!==null)groundY+=(g-groundY)*(snap?1:.25)}
+ if(snap||fr%6===0){let g=-1e9;for(const d of [0,40,90,150]){const q=curve.getPointAt(Math.min(1,u+d/L));const h=sampleGround(q.x,q.z);if(h!==null&&h>g)g=h}if(g>-1e9){groundY+=(g-groundY)*(snap?1:(g>groundY?.5:.08))}}
  const yaw=Math.atan2(tg.x,tg.z)+yawOff;const back=40;
  const want=new THREE.Vector3(p.x-Math.sin(yaw)*back,groundY+ALT,p.z-Math.cos(yaw)*back);
  const wantLook=new THREE.Vector3(p.x+Math.sin(yaw)*AHEAD,groundY+8-pitchOff*120,p.z+Math.cos(yaw)*AHEAD);
