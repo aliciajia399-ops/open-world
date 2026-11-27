@@ -124,7 +124,11 @@ $('routes').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 
 /* ground height via raycast (cached) */
 const ray=new THREE.Raycaster();ray.firstHitOnly=true;let groundY=0;
-function sampleGround(x,z){ray.set(new THREE.Vector3(x,3000,z),new THREE.Vector3(0,-1,0));const h=ray.intersectObject(tiles.group,true)[0];return h?h.point.y:null}
+const BR0=LL(-33.8560,151.2083),BR1=LL(-33.8470,151.2113);
+function onBridge(x,z){return x<Math.max(BR0.x,BR1.x)+60&&x>Math.min(BR0.x,BR1.x)-60&&z>Math.min(BR0.y,BR1.y)&&z<Math.max(BR0.y,BR1.y)}
+function sampleGround(x,z){ray.set(new THREE.Vector3(x,3000,z),new THREE.Vector3(0,-1,0));const hs=ray.intersectObject(tiles.group,true);if(!hs.length)return null;
+ if(onBridge(x,z)){/* skip the steel arch: take the highest hit that is not more than 25m above the lowest deck-ish hit */const low=hs[hs.length-1].point.y;let deck=low;for(const h of hs){if(h.point.y<low+70){deck=h.point.y;break}}return deck}
+ return hs[0].point.y}
 
 /* camera rig: drone ~60 m above, looking ahead */
 let u=0,playing=false,dwell=0,lastStop=-1,yawOff=0,pitchOff=0;const ALT=62,AHEAD=170;
@@ -143,8 +147,8 @@ let lastAttr='';function attr(){const a=tiles.getAttributions();const s=a.map(x=
 function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();tiles.setResolutionFromRenderer(camera,renderer)}addEventListener('resize',size);size();
 build();setU(0,true);
 const clk=new THREE.Clock();let fr=0;const SPEED=55,DW=6;let orbit0=0,arrive=null,lastBlot=null;
-function remember(dt){const p=curve.getPointAt(u);if(!lastBlot||Math.hypot(p.x-lastBlot.x,p.z-lastBlot.z)>25){blot(p.x,p.z,120,.55);lastBlot={x:p.x,z:p.z};maskTex.needsUpdate=true}
- if(arrive){arrive.t+=dt;const k=Math.min(1,arrive.t/3);blot(arrive.x,arrive.z,90+190*k,.35);maskTex.needsUpdate=true;if(k>=1)arrive=null}}
+function remember(dt){const p=curve.getPointAt(u);if(!lastBlot||Math.hypot(p.x-lastBlot.x,p.z-lastBlot.z)>25){blot(p.x,p.z,170,.9);lastBlot={x:p.x,z:p.z};maskTex.needsUpdate=true}
+ if(arrive){arrive.t+=dt;const k=Math.min(1,arrive.t/3);blot(arrive.x,arrive.z,120+200*k,.5);maskTex.needsUpdate=true;if(k>=1)arrive=null}}
 function tick(){const dt=Math.min(clk.getDelta(),.05);
  if(playing){if(dwell>0){dwell-=dt;const ph=1-dwell/DW;yawOff=orbit0+Math.sin(ph*Math.PI)*0.9}else{const L=curve.getLength(),nu=u+dt*SPEED/L;const si=stops.findIndex((s,i)=>i!==lastStop&&s.u>u&&s.u<=nu);if(si>=0){lastStop=si;setU(stops[si].u);dwell=DW;orbit0=yawOff;const sp=stops[si].p;arrive={x:sp.x,z:sp.z,t:0}}else setU(nu);if(u>=1){playing=false;$('go').textContent='▶ 重新发车'}}}
  remember(dt);
