@@ -18,7 +18,8 @@ html,body{margin:0;height:100%;background:#e9e2d6;color:var(--ink);font:16px/1.5
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--led);outline-offset:2px}
 #stage{position:fixed;inset:0;touch-action:none;cursor:grab;background:radial-gradient(120% 90% at 50% 30%,#f6f1e8,#e6ddcf 60%,#d8cdbd)}
-#stage>canvas{display:block;width:100%;height:100%}
+#stage>canvas{display:block;width:100%;height:100%;filter:saturate(1.08) contrast(1.05) sepia(.14) brightness(1.02)}
+#grade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#ffb47a26,#ffffff00 45%,#3a1f4a1f);mix-blend-mode:soft-light}
 .ui{transition:opacity .4s}body.photo .ui{opacity:0;pointer-events:none}
 #sign{position:absolute;z-index:4;left:50%;top:22px;transform:translateX(-50%);background:#0b0b0bdd;border:2px solid #333;border-radius:8px;padding:8px 18px;display:flex;gap:14px;align-items:baseline;white-space:nowrap;box-shadow:0 8px 24px #0006}
 #sign small{color:var(--mute);font-size:13px}
@@ -51,9 +52,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--led);outline-of
 </head>
 <body>
 <div id="stage">
+  <div id="grade"></div>
   <div id="sign" class="ui"><span id="line">L3</span><small id="signS">本站</small><span id="signT">CIRCULAR QUAY</span></div>
   <div id="routes" class="ui"></div>
-  <div id="bar" class="ui"><button id="go">▶ 发车</button><input id="tl" type="range" min="0" max="1000" value="0" aria-label="行程"><button id="photo" class="ghost">照片模式</button></div>
+  <div id="bar" class="ui"><button id="go">▶ 发车</button><input id="tl" type="range" min="0" max="1000" value="0" aria-label="行程"><button id="all" class="ghost">全部记忆</button><button id="photo" class="ghost">照片模式</button></div>
   <div id="attr"></div>
   <div id="load"><div><b>MY SYDNEY</b><span>记忆正在从雾里浮出来…</span></div></div>
 </div>
@@ -82,13 +84,12 @@ const SPOTS=[['Opera House',-33.8568,151.2153,260],['Harbour Bridge',-33.8523,15
 const BX0=-7000,BX1=7000,BZ0=-11000,BZ1=9000,MW=1024,MH=Math.round(MW*(BZ1-BZ0)/(BX1-BX0));
 const mc=document.createElement('canvas');mc.width=MW;mc.height=MH;const mg=mc.getContext('2d');
 const toPx=v=>[(v.x-BX0)/(BX1-BX0)*MW,(v.y-BZ0)/(BZ1-BZ0)*MH];
-function paint(){mg.fillStyle='#000';mg.fillRect(0,0,MW,MH);mg.filter='blur(6px)';mg.fillStyle='#fff';mg.strokeStyle='#fff';mg.lineCap='round';mg.lineJoin='round';
- const pxm=MW/(BX1-BX0);
- for(const r of Object.values(R)){const ps=r.pts.map(p=>toPx(LL(p[1],p[2])));mg.lineWidth=150*pxm;mg.beginPath();ps.forEach((p,i)=>i?mg.lineTo(...p):mg.moveTo(...p));mg.stroke();
-  r.pts.forEach((p,i)=>{if(!p[3])return;const [x,y]=ps[i];mg.beginPath();mg.arc(x,y,230*pxm,0,Math.PI*2);mg.fill()})}
- for(const [n,a,b,rad] of SPOTS){const [x,y]=toPx(LL(a,b));mg.beginPath();mg.arc(x,y,rad*pxm,0,Math.PI*2);mg.fill()}
- mg.filter='none'}
-paint();
+const ROUTES={"L3":[[-419.6,488.2],[-237.7,508.1],[-226.0,506.1],[-213.2,494.5],[-166.0,402.6],[-154.2,370.7],[-110.7,-142.8],[-111.6,-168.6],[-98.3,-322.8],[-98.1,-535.5],[-103.9,-773.7],[-87.6,-932.1],[-82.8,-965.1],[-75.8,-986.6],[-94.7,-845.5],[-79.9,-963.6],[27.0,-1358.3],[47.3,-1489.7],[53.3,-1506.6],[61.9,-1516.2],[72.4,-1519.2],[87.9,-1517.5],[72.4,-1519.2],[61.9,-1516.2],[54.9,-1509.2],[49.0,-1495.6],[97.9,-1669.9],[99.0,-1687.7],[93.8,-1697.6],[84.2,-1705.5],[-38.1,-1791.3],[-186.2,-1888.1],[-201.4,-1906.1],[-208.4,-1939.3],[-206.8,-1955.1],[-136.9,-2064.7],[-101.6,-2128.8],[-100.5,-2184.6],[-107.1,-2199.1],[-117.1,-2208.8],[-253.5,-2306.7],[-482.3,-2420.9],[-597.2,-2486.7],[-745.6,-2578.1],[-827.8,-2619.4],[-876.1,-2635.4],[-1123.8,-2674.9],[-1243.6,-2697.4],[-1276.1,-2712.6],[-1387.5,-2783.3],[-1403.2,-2795.5],[-1418.4,-2815.3],[-1427.7,-2840.5],[-1466.6,-3041.3],[-1488.4,-3194.4],[-1502.2,-3343.7],[-1553.7,-3699.0],[-1552.9,-3728.6],[-1540.7,-3771.8],[-1537.1,-3803.6],[-1557.9,-3959.6],[-1575.7,-4025.7],[-1667.5,-4251.9],[-1676.7,-4284.9],[-1680.2,-4311.2],[-1679.2,-4356.3],[-1651.3,-4570.7],[-1631.7,-4692.0],[-1615.3,-4838.1],[-1598.6,-5003.2],[-1599.6,-5043.1],[-1611.1,-5084.5],[-1631.9,-5120.8],[-1771.9,-5276.0],[-1786.2,-5297.7],[-1794.5,-5324.2],[-1815.8,-5446.7],[-1840.9,-5565.9]],"L2":[[-419.6,488.2],[-237.7,508.1],[-226.0,506.1],[-213.2,494.5],[-166.0,402.6],[-154.2,370.7],[-110.7,-142.8],[-111.6,-168.6],[-98.3,-322.8],[-98.1,-535.5],[-103.9,-773.7],[-87.6,-932.1],[-82.8,-965.1],[-75.8,-986.6],[-94.7,-845.5],[-79.9,-963.6],[27.0,-1358.3],[47.3,-1489.7],[53.3,-1506.6],[61.9,-1516.2],[72.4,-1519.2],[87.9,-1517.5],[72.4,-1519.2],[61.9,-1516.2],[54.9,-1509.2],[49.0,-1495.6],[97.9,-1669.9],[98.2,-1690.3],[89.2,-1701.8],[-30.7,-1786.2],[-189.4,-1890.4],[-201.4,-1906.1],[-208.4,-1939.3],[-206.8,-1955.1],[-136.9,-2064.7],[-101.6,-2128.8],[-100.5,-2184.6],[-107.1,-2199.1],[-117.1,-2208.8],[-253.5,-2306.7],[-482.3,-2420.9],[-597.2,-2486.7],[-745.6,-2578.1],[-835.0,-2622.7],[-876.1,-2635.4],[-1123.8,-2674.9],[-1243.6,-2697.4],[-1276.1,-2712.6],[-1387.5,-2783.3],[-1413.0,-2806.9],[-1427.7,-2840.5],[-1466.6,-3041.3],[-1488.4,-3194.4],[-1502.2,-3343.7],[-1559.7,-3739.7],[-1571.8,-3869.5],[-1586.4,-3919.7],[-1606.7,-3951.8],[-1661.1,-4014.3],[-1811.2,-4164.4],[-1835.9,-4185.8],[-1939.2,-4244.2],[-1968.3,-4266.0],[-1985.3,-4282.8],[-2040.8,-4323.6],[-2298.1,-4445.9],[-2310.0,-4457.2],[-2324.2,-4490.4],[-2337.5,-4506.4],[-2510.2,-4617.8],[-2546.1,-4649.5],[-2576.1,-4686.9],[-2599.2,-4727.6],[-2651.6,-4843.4],[-2672.6,-4902.8],[-2734.2,-4991.0],[-2744.3,-5015.3],[-2744.3,-5033.2],[-2722.6,-5185.8],[-2663.4,-5563.0],[-2665.1,-5575.5],[-2672.7,-5585.9],[-2684.8,-5591.5],[-2705.8,-5595.0]],"T1":[[11.7,-8.9],[20.0,67.5],[36.4,153.2],[48.3,268.5],[62.7,363.6],[62.9,432.1],[56.9,474.2],[46.3,519.0],[8.9,625.3],[-11.2,701.4],[-31.7,753.1],[-309.7,1282.8],[-566.9,1779.4],[-584.5,1818.6],[-598.1,1859.8],[-607.7,1903.1],[-613.3,1968.7],[-606.5,2046.3],[-583.9,2127.4],[-507.6,2364.6],[-483.4,2424.6],[-429.0,2529.3],[-386.5,2593.1],[-341.7,2646.0],[-293.6,2681.5],[-314.4,2665.7],[-343.2,2634.6],[-407.6,2553.8],[-435.8,2508.4],[-482.5,2416.7],[-497.8,2380.0],[-509.0,2343.2],[-523.8,2274.9],[-545.7,2205.0],[-523.8,2274.9],[-503.6,2362.7],[-490.2,2399.7],[-471.1,2439.8],[-429.3,2520.2],[-407.6,2553.8],[-333.1,2646.7],[-293.6,2681.5],[-329.3,2656.8],[-352.5,2635.0],[-312.6,2674.9],[-261.2,2712.9],[-231.1,2728.0],[-192.7,2742.0],[-40.9,2770.8],[20.8,2787.3],[409.6,2869.5],[473.7,2885.4],[532.2,2904.2],[590.6,2927.5],[647.4,2957.1],[686.9,2988.7],[723.0,3027.9],[741.7,3053.1],[766.2,3093.9],[787.7,3146.7],[803.2,3206.3],[808.8,3253.2],[808.8,3294.9],[799.5,3396.0],[800.0,3440.6],[807.1,3472.1],[821.7,3502.9],[838.6,3533.2],[852.1,3550.0],[875.6,3571.2],[898.4,3585.5],[925.4,3600.2],[953.7,3610.0],[982.4,3614.5],[1008.5,3614.6],[1107.5,3603.8],[1143.1,3607.0],[1169.7,3614.0],[1197.6,3625.0],[1237.5,3648.9],[1264.2,3675.8],[1286.5,3709.4],[1305.4,3763.5],[1308.9,3788.3],[1308.2,3823.1],[1293.2,3880.2],[1273.6,3916.2],[1249.4,3945.6],[1209.8,3975.8],[1178.3,3990.7],[1067.7,4030.0],[1017.5,4064.8],[997.1,4086.6],[968.4,4127.2],[951.1,4162.8],[942.5,4192.2],[937.2,4225.7],[936.6,4260.7],[942.1,4299.7],[1023.8,4537.8],[1058.9,4667.5],[1156.2,5326.3],[1159.8,5401.7],[1159.4,5553.2],[1166.9,5625.9],[1185.5,5705.8],[1216.2,5787.4],[1254.8,5859.5],[1312.4,5937.6],[1361.9,5990.0],[1407.2,6027.7],[1481.3,6078.2],[1794.8,6253.6],[1842.9,6282.1],[1894.9,6318.5],[1963.5,6372.8],[2022.1,6428.1],[2072.4,6483.4],[2110.5,6532.3],[2181.3,6644.5],[2211.8,6706.4],[2249.3,6802.7],[2267.0,6896.5],[2282.2,7017.1],[2295.0,7217.5],[2297.4,7322.5],[2366.3,7654.9]],"B392":[[-1841.1,-5555.9],[-1880.6,-5740.9],[-1878.5,-5760.7],[-1867.8,-5768.3],[-1940.3,-6272.2],[-1961.6,-6327.0],[-2029.0,-6470.8],[-2047.3,-6498.2],[-2066.6,-6519.4],[-2295.3,-6707.0],[-2534.7,-6947.1],[-2568.9,-6971.9],[-2706.7,-7056.0],[-2743.9,-7087.6],[-2768.5,-7113.7],[-2794.5,-7147.9],[-2836.1,-7227.5],[-2855.6,-7300.3],[-3168.4,-8899.2],[-3200.2,-8897.6],[-3264.9,-8909.8],[-3273.0,-8914.1],[-3309.0,-8913.0],[-3601.7,-8859.6],[-3640.9,-8855.8],[-3686.4,-8858.8],[-3716.3,-8864.4],[-3743.9,-8875.6],[-3879.8,-8967.8],[-3951.5,-8996.8],[-4471.4,-9132.6],[-4496.1,-9146.7],[-4504.5,-9146.4],[-4509.7,-9142.2]],"B390X":[[-1841.1,-5555.9],[-1880.6,-5740.9],[-1878.5,-5760.7],[-1867.8,-5768.3],[-1940.3,-6272.2],[-1961.6,-6327.0],[-2029.0,-6470.8],[-2042.9,-6531.3],[-2042.7,-6537.9],[-2032.6,-6555.2],[-2029.2,-6572.6],[-2047.2,-6587.1],[-2061.0,-6607.0],[-2074.9,-6660.7],[-2084.3,-6680.3],[-2144.4,-6936.0],[-2175.3,-7080.4],[-2203.4,-7270.5],[-2261.4,-7521.4],[-2268.6,-7676.2],[-2260.9,-7718.0],[-2210.2,-7855.1],[-2186.0,-7954.3],[-2121.2,-8124.9],[-2113.7,-8146.2],[-2114.8,-8158.2],[-2101.5,-8196.9],[-2005.7,-8447.5],[-1984.6,-8512.8],[-1931.1,-8764.5],[-1933.4,-8800.1],[-1937.8,-8818.4],[-1957.4,-8857.4],[-1938.8,-8870.1],[-1921.9,-8875.6],[-1788.8,-8881.1]]};
+const pxm=MW/(BX1-BX0);
+mg.fillStyle='#000';mg.fillRect(0,0,MW,MH);
+function blot(x,z,rad,a){const [px,py]=toPx(new THREE.Vector2(x,z));const r=rad*pxm;const g=mg.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.6,`rgba(255,255,255,${a*.85})`);g.addColorStop(1,'rgba(255,255,255,0)');mg.fillStyle=g;mg.beginPath();mg.arc(px,py,r,0,Math.PI*2);mg.fill()}
+function rememberAll(){for(const k of Object.keys(R)){const pts=ROUTES[k];for(let i=0;i<pts.length-1;i++){const [ax,az]=pts[i],[bx,bz]=pts[i+1];const n=Math.ceil(Math.hypot(bx-ax,bz-az)/40);for(let j=0;j<=n;j++)blot(ax+(bx-ax)*j/n,az+(bz-az)*j/n,110,.5)}for(const p of R[k].pts)if(p[3]){const q=LL(p[1],p[2]);blot(q.x,q.y,260,1)}}for(const [n,a,b,rad] of SPOTS){const q=LL(a,b);blot(q.x,q.y,rad,1)}}
+
 const maskTex=new THREE.CanvasTexture(mc);maskTex.flipY=false;maskTex.minFilter=THREE.LinearFilter;maskTex.magFilter=THREE.LinearFilter;
 const U={uMask:{value:maskTex},uBox:{value:new THREE.Vector4(BX0,BZ0,BX1-BX0,BZ1-BZ0)},uFog:{value:new THREE.Color(0xeee7dc)}};
 function patch(mat){if(mat.userData.mem)return;mat.userData.mem=1;mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
@@ -113,10 +114,11 @@ setTimeout(()=>{if(!loaded)$('load').classList.add('off')},12000);
 
 /* route curve */
 let route='L3',curve=null,stops=[];const NAMEOF={};
-function build(){const r=R[route];const v=r.pts.map(p=>{const q=LL(p[1],p[2]);return new THREE.Vector3(q.x,0,q.y)});
- curve=new THREE.CatmullRomCurve3(v,false,'centripetal',.5);curve.arcLengthDivisions=3000;
- stops=[];r.pts.forEach((p,i)=>{if(!p[3])return;let best=0,bd=1e18;for(let j=0;j<=600;j++){const d=curve.getPointAt(j/600).distanceToSquared(v[i]);if(d<bd){bd=d;best=j/600}}stops.push({n:p[0],u:best})});
- $('line').textContent=route.replace('B','');document.querySelectorAll('#routes button').forEach(b=>b.classList.toggle('on',b.dataset.r===route))}
+function build(){const r=R[route];const v=ROUTES[route].map(([x,z])=>new THREE.Vector3(x,0,z));
+ curve=new THREE.CatmullRomCurve3(v,false,'centripetal',.3);curve.arcLengthDivisions=6000;
+ stops=[];for(const p of r.pts){if(!p[3])continue;const q=LL(p[1],p[2]),t=new THREE.Vector3(q.x,0,q.y);let best=0,bd=1e18;for(let j=0;j<=2000;j++){const d=curve.getPointAt(j/2000).distanceToSquared(t);if(d<bd){bd=d;best=j/2000}}stops.push({n:p[0],u:best,p:t})}
+ $('line').textContent=route.replace('B','');document.querySelectorAll('#routes button').forEach(b=>b.classList.toggle('on',b.dataset.r===route));
+ const s0=stops[0].p;blot(s0.x,s0.z,280,1);maskTex.needsUpdate=true}
 $('routes').innerHTML=Object.entries(R).map(([k,r])=>`<button data-r="${k}">${r.label}</button>`).join('');
 $('routes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;route=b.dataset.r;build();playing=false;$('go').textContent='▶ 发车';lastStop=-1;setU(0,true)});
 
@@ -132,7 +134,7 @@ function sign(){let ni=stops.findIndex(s=>s.u>=u-.003);if(ni<0)ni=stops.length-1
 $('tl').addEventListener('input',()=>{playing=false;$('go').textContent='▶ 发车';setU($('tl').value/1000)});
 $('go').onclick=()=>{if(u>=.999){setU(0,true);lastStop=-1}playing=!playing;$('go').textContent=playing?'❚❚ 停车':'▶ 发车'};
 function togglePhoto(){document.body.classList.toggle('photo');$('photo').textContent=document.body.classList.contains('photo')?'显示界面':'照片模式'}
-$('photo').onclick=togglePhoto;addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();$('go').click()}if(e.key==='h'||e.key==='H')togglePhoto()});
+$('photo').onclick=togglePhoto;$('all').onclick=()=>{rememberAll();maskTex.needsUpdate=true;$('all').disabled=true;$('all').style.opacity=.5};addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();$('go').click()}if(e.key==='h'||e.key==='H')togglePhoto()});
 stage.addEventListener('dblclick',()=>{if(document.body.classList.contains('photo'))togglePhoto()});
 let drag=null;stage.addEventListener('pointerdown',e=>{if(e.target.closest('.ui'))return;drag=[e.clientX,e.clientY,yawOff,pitchOff];stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!drag)return;yawOff=drag[2]-(e.clientX-drag[0])*.005;pitchOff=Math.max(-.5,Math.min(.6,drag[3]+(e.clientY-drag[1])*.004))});
@@ -140,9 +142,12 @@ stage.addEventListener('pointerup',()=>drag=null);
 let lastAttr='';function attr(){const a=tiles.getAttributions();const s=a.map(x=>x.type==='image'?`<img src="${x.value}" alt="Google">`:x.type==='string'?`<span>${String(x.value).replace(/</g,'&lt;')}</span>`:'').join('');if(s!==lastAttr){lastAttr=s;$('attr').innerHTML=s}}
 function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();tiles.setResolutionFromRenderer(camera,renderer)}addEventListener('resize',size);size();
 build();setU(0,true);
-const clk=new THREE.Clock();let fr=0;const SPEED=55;
+const clk=new THREE.Clock();let fr=0;const SPEED=55,DW=6;let orbit0=0,arrive=null,lastBlot=null;
+function remember(dt){const p=curve.getPointAt(u);if(!lastBlot||Math.hypot(p.x-lastBlot.x,p.z-lastBlot.z)>25){blot(p.x,p.z,120,.55);lastBlot={x:p.x,z:p.z};maskTex.needsUpdate=true}
+ if(arrive){arrive.t+=dt;const k=Math.min(1,arrive.t/3);blot(arrive.x,arrive.z,90+190*k,.35);maskTex.needsUpdate=true;if(k>=1)arrive=null}}
 function tick(){const dt=Math.min(clk.getDelta(),.05);
- if(playing){if(dwell>0)dwell-=dt;else{const L=curve.getLength(),nu=u+dt*SPEED/L;const si=stops.findIndex((s,i)=>i!==lastStop&&s.u>u&&s.u<=nu);if(si>=0){lastStop=si;setU(stops[si].u);dwell=2.4}else setU(nu);if(u>=1){playing=false;$('go').textContent='▶ 重新发车'}}}
+ if(playing){if(dwell>0){dwell-=dt;const ph=1-dwell/DW;yawOff=orbit0+Math.sin(ph*Math.PI)*0.9}else{const L=curve.getLength(),nu=u+dt*SPEED/L;const si=stops.findIndex((s,i)=>i!==lastStop&&s.u>u&&s.u<=nu);if(si>=0){lastStop=si;setU(stops[si].u);dwell=DW;orbit0=yawOff;const sp=stops[si].p;arrive={x:sp.x,z:sp.z,t:0}}else setU(nu);if(u>=1){playing=false;$('go').textContent='▶ 重新发车'}}}
+ remember(dt);
  const p=curve.getPointAt(u),L=curve.getLength(),pa=curve.getPointAt(Math.min(1,u+AHEAD/L)),tg=pa.clone().sub(p).setY(0).normalize();
  if(snap||fr%6===0){let g=-1e9;for(const d of [0,40,90,150]){const q=curve.getPointAt(Math.min(1,u+d/L));const h=sampleGround(q.x,q.z);if(h!==null&&h>g)g=h}if(g>-1e9){groundY+=(g-groundY)*(snap?1:(g>groundY?.5:.08))}}
  const yaw=Math.atan2(tg.x,tg.z)+yawOff;const back=40;
