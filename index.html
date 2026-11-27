@@ -52,6 +52,13 @@ body.photo .ui{opacity:0;pointer-events:none}
 #attr img{height:16px}
 #hint{position:absolute;z-index:6;left:50%;top:22px;transform:translateX(-50%);background:#000b;padding:8px 16px;border-radius:999px;font-weight:700;font-size:15px;pointer-events:none;white-space:nowrap}
 #mapBtn{position:absolute;z-index:6;left:50%;top:18px;transform:translateX(-50%);background:#000b;border:2px solid #fff8;border-radius:999px;padding:8px 18px;font-weight:700;min-height:44px}
+#landBtn{position:absolute;z-index:6;left:50%;bottom:96px;transform:translateX(-50%);background:var(--hot);border:0;border-radius:999px;padding:12px 26px;font-weight:900;font-size:17px;min-height:48px;box-shadow:0 8px 24px #0008}
+body.map #landBtn{display:none}
+#sv{position:absolute;inset:0;z-index:7;display:none;background:#000}
+#sv.on{display:block}
+#svPano{position:absolute;inset:0}
+#svBack{position:absolute;z-index:2;left:50%;top:18px;transform:translateX(-50%);background:#000c;border:2px solid #fff8;border-radius:999px;padding:8px 18px;font-weight:700;min-height:44px}
+#toast{position:absolute;z-index:9;left:50%;top:80px;transform:translateX(-50%);background:#000d;padding:8px 16px;border-radius:8px;font-weight:700;display:none}
 #drop{position:absolute;inset:0;z-index:6;display:grid;place-content:center;pointer-events:none;opacity:0;transition:opacity .3s;font:400 clamp(40px,7vw,90px)/1 Anton,sans-serif;letter-spacing:4px;text-shadow:0 4px 24px #000a}
 #drop.on{opacity:1}
 body.map #cap,body.map #hudL,body.map #mapBtn{display:none}body:not(.map) #hint{display:none}
@@ -92,6 +99,9 @@ body.map #cap,body.map #hudL,body.map #mapBtn{display:none}body:not(.map) #hint{
   <div id="attr"></div>
   <div id="hint" class="ui">点击地图上任意位置，降落</div>
   <button id="mapBtn" class="ui">回到地图</button>
+  <button id="landBtn" class="ui">落地 · 走上街</button>
+  <div id="sv"><div id="svPano"></div><button id="svBack">回到空中</button></div>
+  <div id="toast"></div>
   <div id="drop">LANDING</div>
   <div id="title"><div class="big">SYDNEY</div><div class="sub">悉尼 · 出海</div></div>
   <div id="load"><div class="big">MY LIFE AS AN OPEN WORLD</div><p id="loadP">正在加载悉尼…</p></div>
@@ -187,6 +197,16 @@ renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]
 renderer.domElement.addEventListener('pointerup',e=>{if(mode!=='map'||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=renderer.domElement.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,camera);const hit=ray.intersectObject(tiles.group,true)[0];if(hit)land(hit.point)});
 function land(p){setMode('3d');toTgt.copy(p);const tilt=1.0,d=340;toPos.set(p.x,p.y+Math.cos(tilt)*d,p.z-Math.sin(tilt)*d);fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0;flyDur=2.8;const D=$('drop');D.classList.add('on');setTimeout(()=>D.classList.remove('on'),1600)}
 $('mapBtn').onclick=()=>{toTgt.copy(controls.target).setY(0);toPos.set(toTgt.x,3600,toTgt.z-.01);fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0;flyDur=2.2;toMap=true};let toMap=false,flyDur=3.2;
+/* street view landing */
+let gmaps=null;function loadMaps(){if(gmaps)return gmaps;gmaps=new Promise((res,rej)=>{window.__gmInit=()=>res(google.maps);const sc=document.createElement('script');sc.src=`https://maps.googleapis.com/maps/api/js?key=${KEY}&v=weekly&callback=__gmInit`;sc.async=true;sc.onerror=rej;document.head.appendChild(sc)});return gmaps}
+const toLL=(x,z)=>({lat:LAT0+z/110940,lng:LON0-x/(111320*Math.cos(LAT0*DEG))});
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+let pano=null;
+async function streetView(){const t=controls.target,ll=toLL(t.x,t.z);const dir=t.clone().sub(camera.position);const heading=(Math.atan2(-dir.x,dir.z)*180/Math.PI+360)%360;
+ try{const gm=await loadMaps();const svc=new gm.StreetViewService();const r=await svc.getPanorama({location:ll,radius:120,source:gm.StreetViewSource.OUTDOOR});
+  $('sv').classList.add('on');if(!pano)pano=new gm.StreetViewPanorama($('svPano'),{addressControl:false,fullscreenControl:false,motionTracking:false,motionTrackingControl:false,showRoadLabels:false,zoomControl:false,panControl:false,enableCloseButton:false});
+  pano.setPano(r.data.location.pano);pano.setPov({heading,pitch:4});pano.setZoom(0);pano.setVisible(true)}catch(err){console.warn(err);toast('这里附近没有街景，换个位置试试')}}
+$('landBtn').onclick=streetView;$('svBack').onclick=()=>$('sv').classList.remove('on');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)controls.autoRotate=false;
 const v3=new THREE.Vector3(),clk=new THREE.Clock();let fr=0;
 controls.addEventListener('start',()=>{if(fly<1){fly=1;if(toMap){toMap=false;setMode('map')}}});
