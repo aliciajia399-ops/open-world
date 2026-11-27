@@ -154,7 +154,7 @@ function tick(){const dt=Math.min(clk.getDelta(),.05);
  if(playing){if(dwell>0){dwell-=dt;const ph=1-dwell/DW;yawOff=orbit0+Math.sin(ph*Math.PI)*0.9}else{const L=curve.getLength(),nu=u+dt*SPEED/L;const si=stops.findIndex((s,i)=>i!==lastStop&&s.u>u&&s.u<=nu);if(si>=0){lastStop=si;setU(stops[si].u);dwell=DW;orbit0=yawOff;const sp=stops[si].p;arrive={x:sp.x,z:sp.z,t:0}}else setU(nu);if(u>=1){playing=false;$('go').textContent='▶ 重新发车'}}}
  remember(dt);
  const p=curve.getPointAt(u),L=curve.getLength(),pa=curve.getPointAt(Math.min(1,u+AHEAD/L)),tg=pa.clone().sub(p).setY(0).normalize();
- if(snap||fr%6===0){let g=-1e9;for(const d of [0,40,90,150]){const q=curve.getPointAt(Math.min(1,u+d/L));const h=sampleGround(q.x,q.z);if(h!==null&&h>g)g=h}if(g>-1e9){groundY+=(g-groundY)*(snap?1:(g>groundY?.5:.08))}}
+ if(snap||fr%6===0){let g=-1e9,mn=1e9;const hs=[];for(const d of [-30,0,40,90,150]){const q=curve.getPointAt(Math.max(0,Math.min(1,u+d/L)));const h=sampleGround(q.x,q.z);if(h!==null){hs.push(h);mn=Math.min(mn,h)}}for(const h of hs)g=Math.max(g,Math.min(h,mn+30));if(g>-1e9){groundY+=(g-groundY)*(snap?1:(g>groundY?.5:.08))}}
  const yaw=Math.atan2(tg.x,tg.z)+yawOff;const back=40;
  bk+=((onBridge(p.x,p.z)||onBridge(pa.x,pa.z)?1:0)-bk)*(snap?1:Math.min(1,dt*1.2));
  /* on the Harbour Bridge: drop beside the arch (harbour side) instead of flying through the steel */
