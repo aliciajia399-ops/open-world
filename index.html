@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;background:#0c0e13;color:var(--ink);font:16px/1.5
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #stage{position:fixed;inset:0;background:linear-gradient(#7fa7cf,#c9dbe9 55%,#e9e2d4);touch-action:none}
-#stage canvas{display:block;width:100%;height:100%;transition:filter 2s}
+#stage>canvas{display:block;width:100%;height:100%;transition:filter 2s}
 #grade{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2s;background:linear-gradient(180deg,#ff9a5a33,#ffb46a14 50%,#2a1a3a22);mix-blend-mode:soft-light}
 .ui{transition:opacity .4s}
 body.photo .ui{opacity:0;pointer-events:none}
@@ -198,7 +198,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(mode!=='map'||!down||Mat
 function land(p){setMode('3d');toTgt.copy(p);const tilt=1.0,d=340;toPos.set(p.x,p.y+Math.cos(tilt)*d,p.z-Math.sin(tilt)*d);fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0;flyDur=2.8;const D=$('drop');D.classList.add('on');setTimeout(()=>D.classList.remove('on'),1600)}
 $('mapBtn').onclick=()=>{toTgt.copy(controls.target).setY(0);toPos.set(toTgt.x,3600,toTgt.z-.01);fromPos.copy(camera.position);fromTgt.copy(controls.target);fly=0;flyDur=2.2;toMap=true};let toMap=false,flyDur=3.2;
 /* street view landing */
-let gmaps=null;function loadMaps(){if(gmaps)return gmaps;gmaps=new Promise((res,rej)=>{window.__gmInit=()=>res(google.maps);const sc=document.createElement('script');sc.src=`https://maps.googleapis.com/maps/api/js?key=${KEY}&v=weekly&callback=__gmInit`;sc.async=true;sc.onerror=rej;document.head.appendChild(sc)});return gmaps}
+let gmaps=null;function loadMaps(){if(gmaps)return gmaps;gmaps=new Promise((res,rej)=>{window.__gmInit=()=>res(google.maps);const sc=document.createElement('script');sc.src=`https://maps.googleapis.com/maps/api/js?key=${KEY}&v=weekly&loading=async&callback=__gmInit`;sc.async=true;sc.onerror=rej;document.head.appendChild(sc)});return gmaps}
 const toLL=(x,z)=>({lat:LAT0+z/110940,lng:LON0-x/(111320*Math.cos(LAT0*DEG))});
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
 let pano=null;
