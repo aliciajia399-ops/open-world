@@ -165,6 +165,7 @@ function tick(){const dt=Math.min(clk.getDelta(),.05);
  camera.position.copy(camPos);camera.lookAt(look);camera.updateMatrixWorld();
  tiles.update();renderer.render(scene,camera);if(fr++%15===0)attr();requestAnimationFrame(tick)}
 {const q=new URLSearchParams(location.search);if(q.get('r')&&R[q.get('r')]){route=q.get('r');build();lastStop=-1}if(q.get('s')!==null){const i=+q.get('s');if(stops[i]){setU(stops[i].u,true);lastStop=i}}if(q.has('all')){rememberAll();maskTex.needsUpdate=true}}
+window.__dbg=()=>({u,groundY,cam:camera.position.toArray().map(v=>+v.toFixed(1)),p:curve.getPointAt(u).toArray().map(v=>+v.toFixed(1)),hits:(()=>{const p=curve.getPointAt(u);ray.set(new THREE.Vector3(p.x,3000,p.z),new THREE.Vector3(0,-1,0));return ray.intersectObject(tiles.group,true).slice(0,6).map(h=>+h.point.y.toFixed(1))})()});
 requestAnimationFrame(tick);
 </script>
 </body>
